@@ -10,6 +10,7 @@ int main(void) {
     WSADATA wsadata;
     struct addrinfo *result = NULL, *ptr = NULL, hints;
     SOCKET ServSocket = INVALID_SOCKET;
+    SOCKET ClientSocket = INVALID_SOCKET;
 
     // this script binds to a port:
     iResult = WSAStartup(MAKEWORD(2,2), &wsadata);
@@ -19,6 +20,7 @@ int main(void) {
         return 1;
     }
 
+    // dynamic address allocation from windows itself:
     ZeroMemory(&hints, sizeof (hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
@@ -50,4 +52,18 @@ int main(void) {
     }
 
     freeaddrinfo(result);
+    if ( listen( ServSocket, SOMAXCONN ) == SOCKET_ERROR ) {
+    printf( "Listen failed with error: %ld\n", WSAGetLastError() );
+    closesocket(ServSocket);
+    WSACleanup();
+    return 1;
+
+}
+    ClientSocket = accept(ServSocket, NULL, NULL);
+    if (ClientSocket == INVALID_SOCKET) {
+        printf("accept failed: %d\n", WSAGetLastError());
+        closesocket(ServSocket);
+        WSACleanup();
+        return 1;
+    }
 }
