@@ -1,9 +1,19 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <stdio.h>
+#include <string.h>
 
 #pragma comment(lib, "Ws2_32.lib")
 #define DEFAULT_PORT "27015"
+#define DEFAULT_BUFLEN 4096
+
+const char* hardcoded_response = 
+    "HTTP/1.1 200 OK\r\n"
+    "Content-Type: text/plain\r\n"
+    "Content-Length: 12\r\n"
+    "Connection: close\r\n"
+    "\r\n"
+    "Hello World!";
 
 int main(void) {
     int iResult;
@@ -50,20 +60,40 @@ int main(void) {
         WSACleanup();
         return 1;
     }
-
     freeaddrinfo(result);
     if ( listen( ServSocket, SOMAXCONN ) == SOCKET_ERROR ) {
     printf( "Listen failed with error: %ld\n", WSAGetLastError() );
     closesocket(ServSocket);
     WSACleanup();
     return 1;
-
-}
-    ClientSocket = accept(ServSocket, NULL, NULL);
-    if (ClientSocket == INVALID_SOCKET) {
-        printf("accept failed: %d\n", WSAGetLastError());
-        closesocket(ServSocket);
-        WSACleanup();
-        return 1;
     }
+
+    for(;;) {
+    
+        ClientSocket = accept(ServSocket, NULL, NULL);
+        if (ClientSocket == INVALID_SOCKET) {
+            printf("accept failed: %d\n", WSAGetLastError());
+            closesocket(ServSocket);
+            WSACleanup();
+            break;
+        }
+
+        char buffer[4096];
+        int bytesReceived = recv(
+            ClientSocket,
+            buffer,
+            sizeof(buffer) - 1,
+            0
+        );
+
+        if (bytesReceived > 0) {
+            buffer[bytesReceived] = '\0';
+            printf("Received:\n%s\n", buffer);
+        }
+
+        send(ClientSocket, hardcoded_response, strlen(hardcoded_response), 0);
+        closesocket(ClientSocket);
+    }
+
+    return 0;
 }
