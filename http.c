@@ -2,18 +2,47 @@
 #include <ws2tcpip.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #pragma comment(lib, "Ws2_32.lib")
 #define DEFAULT_PORT "27015"
 #define DEFAULT_BUFLEN 4096
 
-const char* hardcoded_response = 
+const char* hardcoded_response =
     "HTTP/1.1 200 OK\r\n"
     "Content-Type: text/plain\r\n"
-    "Content-Length: 12\r\n"
+    "Content-Length: 62\r\n"
     "Connection: close\r\n"
     "\r\n"
-    "Hello World!";
+    "use \\h to  start receiving the top secret calico cat pictures!";
+
+const char* not_found_response =
+    "HTTP/1.1 404 Not Found\r\n"
+    "Content-Type: text/plain\r\n"
+    "Content-Length: 9\r\n"
+    "Connection: close\r\n"
+    "\r\n"
+    "Not Found";
+
+const char* response(char path[]) {
+    // path starts with /:
+    if (path[0] == '/') {
+        path++;
+    }
+
+    // No path supplied: send the hardcoded message
+    if (path[0] == '\0') {
+        return hardcoded_response;
+    }
+
+    // Path given: check whether it exists on this machine
+    struct _stat st;
+    if (_stat(path, &st) == 0) {
+        // The file exists, but serving it isn't implemented yet
+    }
+
+    return not_found_response;
+}
 
 int main(void) {
     int iResult;
@@ -86,12 +115,18 @@ int main(void) {
             0
         );
 
+        char method[16];
+        char url_path[128];
         if (bytesReceived > 0) {
             buffer[bytesReceived] = '\0';
-            printf("Received:\n%s\n", buffer);
+            if (sscanf(buffer, "%15s %127s", method, url_path) == 2) {
+                printf("Method: %s\n", method);
+                
+                const char* response_to_be_sent = response(url_path);
+                send(ClientSocket, response_to_be_sent, strlen(response_to_be_sent), 0);
+            }
         }
 
-        send(ClientSocket, hardcoded_response, strlen(hardcoded_response), 0);
         closesocket(ClientSocket);
     }
 
